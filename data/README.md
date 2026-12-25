@@ -4,7 +4,7 @@ Source: [Adventure Works (ukveteran) on Kaggle](https://www.kaggle.com/datasets/
 
 The archive contains 10 CSV files. The source lists the license as Unknown; confirm redistribution rights before making this repository public.
 
-Expected files:
+Included files:
 
 - AdventureWorks_Calendar.csv
 - AdventureWorks_Customers.csv
@@ -17,4 +17,4 @@ Expected files:
 - AdventureWorks_Sales_2017.csv
 - AdventureWorks_Territories.csv
 
-Import status: Pending download from Kaggle. No CSV data has been added yet.
+Import status: Complete. All 10 original CSV files were extracted from the supplied archive and uploaded without intentional modification.
