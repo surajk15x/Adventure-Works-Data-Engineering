@@ -1,6 +1,6 @@
 # AdventureWorks Data Engineering
 
-An Azure data engineering project that ingests the AdventureWorks CSV dataset from GitHub into Azure Data Lake Storage Gen2 (ADLS Gen2) using a reusable, configuration-driven Azure Data Factory (ADF) pipeline.
+An Azure data engineering project that ingests AdventureWorks CSV files into Azure Data Lake Storage Gen2 (ADLS Gen2) using a metadata-driven Azure Data Factory (ADF) pipeline, processes data with Azure Databricks / PySpark, and serves curated data through Azure Synapse serverless SQL. The Calendar dataset has reached the logical Gold serving layer; full dataset validation and analytical modeling remain in progress.
 
 ## Project overview
 
@@ -12,10 +12,11 @@ The first phase builds the **Bronze layer** of a data lake. Rather than creating
 | Orchestration | Azure Data Factory |
 | Configuration | JSON metadata |
 | Storage | Azure Data Lake Storage Gen2 |
-| Analytics serving (workspace provisioned) | Azure Synapse Analytics |
+| Analytics serving | Azure Synapse Analytics (built-in serverless SQL) |
 | Processing | Azure Databricks / PySpark |
-| Landing layer | Bronze |
-| Format | CSV / DelimitedText |
+| Bronze layer | Raw CSV files in ADLS Gen2 |
+| Silver layer | Curated Parquet in ADLS Gen2 (Calendar confirmed) |
+| Logical Gold layer | SQL views over Silver Parquet (Calendar confirmed) |
 
 ## Architecture
 
@@ -25,8 +26,24 @@ flowchart LR
     L --> F["ForEach1<br/>Iterate over entries"]
     F --> P["dynamic copy<br/>Parameterized Copy Data"]
     G["GitHub<br/>AdventureWorks CSV files"] --> P
-    P --> B["ADLS Gen2<br/>Bronze container"]
+    P --> B["ADLS Gen2<br/>Bronze · raw CSV"]
+    B --> D["Azure Databricks<br/>PySpark transformations"]
+    D --> S["ADLS Gen2<br/>Silver · Parquet"]
+    S --> Q["Azure Synapse<br/>Built-in serverless SQL"]
+    Q --> V["Logical Gold<br/>SQL views · gold.calendar"]
+    V -.-> A["Remaining views and<br/>analytical model · planned"]
 ```
+
+| Layer | Role | Evidence / progress |
+| --- | --- | --- |
+| Ingestion | Metadata-driven ADF Copy Data pipeline | Successful debug run |
+| Bronze | Raw CSV landing | Landing demonstrated; ten-file validation pending |
+| Processing | Databricks / PySpark | Storage connectivity confirmed; full transformations not yet validated |
+| Silver | Curated Parquet | Calendar output confirmed |
+| Serving | Synapse serverless SQL | Direct Calendar Parquet query succeeded |
+| Logical Gold | Reusable analytical SQL views | `gold.calendar` query succeeded; remaining views and model pending |
+
+Gold currently represents SQL metadata and query logic over Silver data, not an additional physical storage layer.
 
 ## Phase 1 — Dynamic data ingestion
 
@@ -261,9 +278,42 @@ Synapse Studio has been launched and the built-in serverless SQL endpoint succes
 
 This confirms that the Silver Calendar Parquet file is accessible to the session and can be queried without first loading it into a dedicated SQL table.
 
+## Phase 5 — Logical Gold layer with SQL views
+
+The first logical Gold-layer object, `gold.calendar`, has been created over the Silver Calendar Parquet data using the built-in Synapse serverless SQL endpoint. The view exposes the Calendar dataset through a reusable SQL object while leaving the underlying data in ADLS Gen2.
+
+### Create the Gold schema and Calendar view
+
+In a user database (for example, `AdventureWorksDB`), create the schema if it does not already exist, and execute the view definition in a separate batch.
+
+```sql
+CREATE SCHEMA gold;
+```
+
+The implemented view shown in the screenshot targets a specific Parquet part file. The following recommended example uses a wildcard instead so that the view can read matching Parquet files in the Calendar folder without depending on a generated part filename.
+
+```sql
+CREATE VIEW gold.calendar AS
+SELECT *
+FROM OPENROWSET(
+    BULK 'https://advsurajstorageaccount.dfs.core.windows.net/silver/Calendar/*.parquet',
+    FORMAT = 'PARQUET'
+) AS myquery;
+```
+
+### Validate the Calendar view
+
+```sql
+SELECT * FROM gold.calendar;
+```
+
+Synapse Studio reports successful execution in **7 seconds** and displays Calendar records, including dates 1–3 January 2015, with the corresponding month and year values. The screenshot verifies the working schema-qualified view, but does not display the database name or confirm the wildcard variant was executed.
+
+This is a logical serving layer; no separate physical Gold Parquet output or dedicated SQL pool is implied.
+
 ### Next steps
 
-Validate the remaining Silver datasets, compare source and destination row counts, and create and test reusable SQL views or external tables as appropriate. Gold-layer modeling and the exact access configuration have not yet been demonstrated; the successful Calendar query does not establish that all ten datasets have been validated.
+Validate remaining Silver datasets and row counts, publish and test the remaining analytical SQL views or external tables, and develop the fact and dimension model. Full Gold-layer completion and the exact storage access configuration remain unverified.
 
 ## Troubleshooting
 
@@ -274,6 +324,7 @@ Validate the remaining Silver datasets, compare source and destination row count
 | OAuth HTTP 400 / `AADSTS90013` | Check the Entra application ID, tenant ID, secret value and OAuth endpoint configuration. |
 | CSV decoding or parsing error | Check the source file encoding, delimiter, quoting and header settings. |
 | Synapse `SqlServerRegionDoesNotAllowProvisioning` | East US 2 rejected the workspace SQL dependency. Redeployment in Central India succeeded for this project. |
+| Synapse schema not found or permission denied | Select the intended user database, create the schema if missing, and verify permissions before creating its views. |
 | Missing Bronze file | Inspect the relevant Copy Data activity output and confirm the resolved sink directory and filename. |
 
 ## Project status
@@ -300,8 +351,9 @@ Validate the remaining Silver datasets, compare source and destination row count
 - [ ] Complete Silver-layer cleaning and transformation for all datasets
 - [x] Azure Synapse workspace deployed successfully in Central India
 - [x] Synapse Studio access and built-in serverless SQL query of Silver Calendar verified
-- [ ] Verify all remaining Silver datasets and create reusable SQL objects
-- [ ] Gold-layer analytical modeling (planned)
+- [ ] Verify all remaining Silver datasets and create their reusable SQL objects
+- [x] First logical Gold-layer view (gold.calendar) created and queried successfully
+- [ ] Complete Gold-layer analytical modeling and validate remaining views
 
 ## Repository structure
 
