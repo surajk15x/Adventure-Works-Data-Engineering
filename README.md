@@ -12,6 +12,7 @@ The first phase builds the **Bronze layer** of a data lake. Rather than creating
 | Orchestration | Azure Data Factory |
 | Configuration | JSON metadata |
 | Storage | Azure Data Lake Storage Gen2 |
+| Analytics serving (workspace provisioned) | Azure Synapse Analytics |
 | Processing | Azure Databricks / PySpark |
 | Landing layer | Bronze |
 | Format | CSV / DelimitedText |
@@ -233,6 +234,29 @@ df_calendar.count()
 
 This is an example read and validation step; its output has not yet been provided.
 
+## Phase 4 — Azure Synapse Analytics workspace
+
+Azure Synapse Analytics has been deployed as the planned SQL analytics and serving platform for the curated data. The Azure portal confirms that workspace provisioning succeeded on 26 December 2026.
+
+| Setting | Configuration |
+| --- | --- |
+| Workspace | `advsynpproj` |
+| Resource group | `RGazure` |
+| Region | Central India |
+| Deployment status | Succeeded |
+| Primary ADLS Gen2 filesystem | `defaultfilesystem` |
+| Managed virtual network | No |
+
+![Successful Azure Synapse Analytics workspace deployment in Central India; account identifiers and service endpoints redacted](docs/images/synapse-workspace-deployment.webp)
+
+### Deployment troubleshooting: regional provisioning restriction
+
+The initial workspace deployment in East US 2 failed with `SqlServerRegionDoesNotAllowProvisioning`, indicating that the subscription could not provision the SQL server dependency in that region. The existing default storage resources were created successfully during the initial attempt. Retrying the Synapse workspace deployment in Central India resolved the blocking provisioning error, and the new workspace reports **Succeeded**.
+
+### Next steps
+
+Launch Synapse Studio, configure authorized access to the AdventureWorks lake storage, verify the connection, and create and test SQL objects over curated Parquet datasets. The Synapse workspace is provisioned; linked storage access, SQL execution, and Gold-layer modeling have not yet been demonstrated. No dedicated SQL pool or Apache Spark pool creation is confirmed by this screenshot.
+
 ## Troubleshooting
 
 | Error | Check |
@@ -241,6 +265,7 @@ This is an example read and validation step; its output has not yet been provide
 | ADLS `PathNotFound` during schema import | If the sink directory does not yet exist, skip schema import and let the copy activity create the output path. |
 | OAuth HTTP 400 / `AADSTS90013` | Check the Entra application ID, tenant ID, secret value and OAuth endpoint configuration. |
 | CSV decoding or parsing error | Check the source file encoding, delimiter, quoting and header settings. |
+| Synapse `SqlServerRegionDoesNotAllowProvisioning` | East US 2 rejected the workspace SQL dependency. Redeployment in Central India succeeded for this project. |
 | Missing Bronze file | Inspect the relevant Copy Data activity output and confirm the resolved sink directory and filename. |
 
 ## Project status
@@ -264,6 +289,8 @@ This is an example read and validation step; its output has not yet been provide
 - [ ] Independently confirm the exact storage role assignment and scope
 - [x] Silver-layer Python notebook created
 - [ ] Silver-layer cleaning and transformation (planned)
+- [x] Azure Synapse workspace deployed successfully in Central India
+- [ ] Verify Synapse Studio access, storage connectivity and SQL execution
 - [ ] Gold-layer analytical modeling (planned)
 
 ## Repository structure
@@ -272,6 +299,6 @@ This is an example read and validation step; its output has not yet been provide
 Adventure-Works-Data-Engineering/
 ├── data/                    # AdventureWorks source CSV files
 ├── docs/
-│   └── images/              # ADF, Bronze layer and Databricks screenshots
+│   └── images/              # ADF, Bronze, Databricks and Synapse screenshots
 └── README.md
 ```
