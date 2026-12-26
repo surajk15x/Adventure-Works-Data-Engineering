@@ -160,7 +160,49 @@ A single-node interactive compute configuration has been selected for PySpark de
 
 ![Databricks Create compute form with single-node PySpark runtime and Photon enabled](docs/images/databricks-compute-configuration.webp)
 
-The screenshot shows the configuration form before the Create action; compute creation and a successful Spark execution are not yet confirmed. Next, provision the compute, verify its running state, configure authorized ADLS Gen2 access, and validate the Bronze CSV reads before building the Silver layer.
+The screenshot shows the initial configuration before the Create action. The later notebook screenshot shows the custom compute available in the resource list; successful Spark execution and ADLS connectivity still need to be verified.
+
+## Phase 3 — Secure Databricks-to-ADLS setup
+
+This phase prepares an application identity and storage authorization for accessing the Bronze layer from Databricks. Authentication and authorization are separate: Microsoft Entra ID establishes the application identity, while Azure storage IAM controls its access to data.
+
+### 1. Microsoft Entra ID app registration
+
+Open **Microsoft Entra ID → App registrations → New registration**.
+
+![Microsoft Entra ID App registrations page](docs/images/entra-app-registrations.webp)
+
+The application is registered as `azure-servicePrinciple` using the single-tenant account option. A redirect URI is not needed for the intended client-credentials flow.
+
+![Single-tenant application registration form](docs/images/entra-service-principal-registration.webp)
+
+### 2. Application credential
+
+Under **Certificates & secrets → Client secrets**, a client secret has been created for the application identity. The client ID, directory (tenant) ID and secret value are relevant to service-principal OAuth authentication. Keep the secret in a secure secret store (for example, Azure Key Vault or a protected Databricks secret scope); never commit it in GitHub, a notebook, or a configuration file. The screenshot masks the credential-related values and account header.
+
+![Client secret created in Entra ID, with secret value and identifier redacted](docs/images/entra-client-secret.webp)
+
+### 3. Storage authorization (Azure RBAC)
+
+Open the storage account's **Access Control (IAM) → Add role assignment** to prepare the data-access permissions for the application or other chosen identity. Grant the least privileges required at the appropriate scope, rather than granting broad administrative access.
+
+![ADLS Gen2 storage account Access Control IAM page](docs/images/adls-access-control.webp)
+
+For a Unity Catalog deployment, the recommended alternative is an Azure Databricks access connector with a managed identity, a storage credential, and an external location. This avoids managing application secrets where possible. See [Microsoft documentation on ADLS Gen2 external locations](https://learn.microsoft.com/azure/databricks/connect/unity-catalog/cloud-storage/external-locations-adls).
+
+The IAM screenshot shows the access-control page, not a completed role assignment. The actual storage data role, successful OAuth connection, and permissions remain to be verified.
+
+### 4. Organize Databricks notebooks
+
+A project folder named `myWorkspace` has been created to organize data engineering notebooks. It is currently empty, ready for Bronze data validation and later Silver and Gold transformations.
+
+![Databricks project folder myWorkspace](docs/images/databricks-project-folder.webp)
+
+### 5. Silver-layer notebook and compute selection
+
+A Python notebook named `silver_layer` has been created for the next transformation phase. The compute selector displays the custom 18 LTS compute in Recent resources with a green status indicator, alongside the Serverless option. Serverless is selected in the notebook at the time of capture; attachment to the custom compute and successful code execution are still to be verified.
+
+![Silver layer Python notebook and Databricks compute selector](docs/images/databricks-silver-notebook.webp)
 
 ## Troubleshooting
 
@@ -182,8 +224,13 @@ The screenshot shows the configuration form before the Create action; compute cr
 - [x] Azure Databricks workspace active
 - [x] Databricks workspace successfully launched
 - [x] Databricks compute settings selected
-- [ ] Create and verify running compute
-- [ ] Verify ADLS connectivity
+- [x] Custom 18 LTS compute created and listed
+- [ ] Confirm compute attachment and execute a Spark test
+- [x] Entra ID application registration and client secret created
+- [x] Storage IAM page opened for role configuration
+- [x] Databricks project folder created
+- [ ] Confirm the storage role assignment and verify ADLS connectivity
+- [x] Silver-layer Python notebook created
 - [ ] Silver-layer cleaning and transformation (planned)
 - [ ] Gold-layer analytical modeling (planned)
 
