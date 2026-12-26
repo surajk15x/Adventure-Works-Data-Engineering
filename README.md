@@ -1,6 +1,6 @@
 # AdventureWorks Data Engineering
 
-An Azure data engineering project that ingests AdventureWorks CSV files into Azure Data Lake Storage Gen2 (ADLS Gen2) using a metadata-driven Azure Data Factory (ADF) pipeline, processes data with Azure Databricks / PySpark, and serves curated data through Azure Synapse serverless SQL. The Calendar dataset has reached the logical Gold serving layer; full dataset validation and analytical modeling remain in progress.
+An Azure data engineering project that ingests AdventureWorks CSV files into Azure Data Lake Storage Gen2 (ADLS Gen2) using a metadata-driven Azure Data Factory (ADF) pipeline, processes data with Azure Databricks / PySpark, and serves curated data through Azure Synapse serverless SQL. The Calendar dataset has reached the logical and physical Gold layers; full dataset validation and analytical modeling remain in progress.
 
 ## Project overview
 
@@ -17,6 +17,7 @@ The first phase builds the **Bronze layer** of a data lake. Rather than creating
 | Bronze layer | Raw CSV files in ADLS Gen2 |
 | Silver layer | Curated Parquet in ADLS Gen2 (Calendar confirmed) |
 | Logical Gold layer | SQL views over Silver Parquet (Calendar confirmed) |
+| Physical Gold layer | CETAS external tables and ADLS Gen2 output (Calendar demonstrated) |
 
 ## Architecture
 
@@ -31,7 +32,9 @@ flowchart LR
     D --> S["ADLS Gen2<br/>Silver · Parquet"]
     S --> Q["Azure Synapse<br/>Built-in serverless SQL"]
     Q --> V["Logical Gold<br/>SQL views · gold.calendar"]
-    V -.-> A["Remaining views and<br/>analytical model · planned"]
+    V --> T["Synapse CETAS<br/>gold.ext_calendar"]
+    T --> O["ADLS Gen2<br/>Gold · Calendar output"]
+    T -.-> A["Remaining views and<br/>analytical model · planned"]
 ```
 
 | Layer | Role | Evidence / progress |
@@ -42,8 +45,9 @@ flowchart LR
 | Silver | Curated Parquet | Calendar output confirmed |
 | Serving | Synapse serverless SQL | Direct Calendar Parquet query succeeded |
 | Logical Gold | Reusable analytical SQL views | `gold.calendar` query succeeded; remaining views and model pending |
+| Physical Gold | CETAS output in ADLS Gen2 | Calendar output visible; row-count parity pending |
 
-Gold currently represents SQL metadata and query logic over Silver data, not an additional physical storage layer.
+Gold now includes a logical SQL view and a physical Calendar output produced by CETAS. The remaining datasets and full row-count validation are pending.
 
 ## Phase 1 — Dynamic data ingestion
 
@@ -278,7 +282,7 @@ Synapse Studio has been launched and the built-in serverless SQL endpoint succes
 
 This confirms that the Silver Calendar Parquet file is accessible to the session and can be queried without first loading it into a dedicated SQL table.
 
-## Phase 5 — Logical Gold layer with SQL views
+## Phase 5 — Gold layer with SQL views and external tables
 
 The first logical Gold-layer object, `gold.calendar`, has been created over the Silver Calendar Parquet data using the built-in Synapse serverless SQL endpoint. The view exposes the Calendar dataset through a reusable SQL object while leaving the underlying data in ADLS Gen2.
 
@@ -309,7 +313,17 @@ SELECT * FROM gold.calendar;
 
 Synapse Studio reports successful execution in **7 seconds** and displays Calendar records, including dates 1–3 January 2015, with the corresponding month and year values. The screenshot verifies the working schema-qualified view, but does not display the database name or confirm the wildcard variant was executed.
 
-This is a logical serving layer; no separate physical Gold Parquet output or dedicated SQL pool is implied.
+The view itself is a logical serving layer. A subsequent CETAS step materializes the Calendar data in the physical Gold container.
+
+### Materialize the Calendar external table
+
+The provided Synapse SQL uses `CREATE EXTERNAL TABLE AS SELECT` to write the Calendar view to `gold/Calendar/` and register `gold.ext_calendar`. The storage portal screenshot shows a 5.97 KiB non-empty blob in that Gold folder, consistent with the reported output. Full row-count parity and the external table query result remain to be verified.
+
+- [Gold Calendar SQL script](sql/gold_calendar.sql): credential, external data sources, file format, view, CETAS, and validation queries.
+- [Silver-layer notebook source](notebooks/silver_layer.py): Databricks-importable Python source.
+- [Sanitized DBC notebook archive](notebooks/silver_layer.dbc): cleaned export with credentials and execution metadata removed. Re-import has not been tested.
+
+Before running the notebook, configure the `adventureworks` Databricks secret scope with `client-id`, `client-secret`, and `tenant-id` keys. The duplicate standalone Calendar append is disabled; the remaining append-mode writes can still duplicate data if rerun. The SQL script retains the original part filename and original external data source authentication configuration; it is an example from this run, not a fully idempotent deployment script.
 
 ### Next steps
 
@@ -353,6 +367,8 @@ Validate remaining Silver datasets and row counts, publish and test the remainin
 - [x] Synapse Studio access and built-in serverless SQL query of Silver Calendar verified
 - [ ] Verify all remaining Silver datasets and create their reusable SQL objects
 - [x] First logical Gold-layer view (gold.calendar) created and queried successfully
+- [x] Gold Calendar storage output demonstrated
+- [ ] Verify Silver-to-Gold Calendar row-count parity and external table query
 - [ ] Complete Gold-layer analytical modeling and validate remaining views
 
 ## Repository structure
@@ -360,6 +376,8 @@ Validate remaining Silver datasets and row counts, publish and test the remainin
 ```text
 Adventure-Works-Data-Engineering/
 ├── data/                    # AdventureWorks source CSV files
+├── notebooks/               # Sanitized Databricks source and DBC export
+├── sql/                     # Synapse Gold-layer SQL
 ├── docs/
 │   └── images/              # ADF, Bronze, Databricks and Synapse screenshots
 └── README.md
