@@ -12,6 +12,7 @@ The first phase builds the **Bronze layer** of a data lake. Rather than creating
 | Orchestration | Azure Data Factory |
 | Configuration | JSON metadata |
 | Storage | Azure Data Lake Storage Gen2 |
+| Processing (in setup) | Azure Databricks / PySpark |
 | Landing layer | Bronze |
 | Format | CSV / DelimitedText |
 
@@ -106,6 +107,25 @@ The following Azure portal screenshot shows the dataset directories created in t
 
 The storage screenshot shows nine directories at the time of capture; the expected tenth directory, `Territories`, is not visible. Refresh the container and verify the final file and row counts before treating all ten landing paths as independently validated.
 
+## Phase 2 — Azure Databricks workspace setup
+
+Azure Databricks is being provisioned as the planned compute platform for PySpark-based transformations of the Bronze-layer data.
+
+### Workspace deployment
+
+| Setting | Value |
+| --- | --- |
+| Resource type | Azure Databricks Service |
+| Workspace | `abd-advproject` |
+| Resource group | `RGazure` |
+| Deployment date | 26 December 2026 |
+| Resource status | Created (as shown in deployment details) |
+| Overall deployment status | In progress at time of capture |
+
+![Azure Databricks workspace deployment in progress in the Azure portal](docs/images/azure-databricks-deployment.webp)
+
+Once deployment completes, the next steps are to open the workspace, configure authorized access to ADLS Gen2, read the Bronze CSV datasets with PySpark, and build validated Silver-layer transformations. These steps are planned, not yet demonstrated by this screenshot.
+
 ## Troubleshooting
 
 | Error | Check |
@@ -122,6 +142,8 @@ The storage screenshot shows nine directories at the time of capture; the expect
 - [x] ADF debug execution succeeded
 - [x] Bronze-layer storage landing demonstrated
 - [ ] Independently validate all ten destination files and row counts
+- [x] Azure Databricks workspace provisioning initiated
+- [ ] Verify Databricks deployment completion and ADLS connectivity
 - [ ] Silver-layer cleaning and transformation (planned)
 - [ ] Gold-layer analytical modeling (planned)
 
@@ -131,6 +153,6 @@ The storage screenshot shows nine directories at the time of capture; the expect
 Adventure-Works-Data-Engineering/
 ├── data/                    # AdventureWorks source CSV files
 ├── docs/
-│   └── images/              # Pipeline and Bronze layer screenshots
+│   └── images/              # ADF, Bronze layer and Databricks screenshots
 └── README.md
 ```
