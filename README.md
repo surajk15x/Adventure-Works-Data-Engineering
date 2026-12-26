@@ -341,36 +341,6 @@ Validate remaining Silver datasets and row counts, publish and test the remainin
 | Synapse schema not found or permission denied | Select the intended user database, create the schema if missing, and verify permissions before creating its views. |
 | Missing Bronze file | Inspect the relevant Copy Data activity output and confirm the resolved sink directory and filename. |
 
-## Project status
-
-- [x] AdventureWorks source datasets added to GitHub
-- [x] Configuration-driven dynamic ADF pipeline built
-- [x] ADF debug execution succeeded
-- [x] Bronze-layer storage landing demonstrated
-- [ ] Independently validate all ten destination files and row counts
-- [x] Azure Databricks workspace provisioning initiated
-- [x] Azure Databricks workspace active
-- [x] Databricks workspace successfully launched
-- [x] Databricks compute settings selected
-- [x] Custom 18 LTS compute created and listed
-- [x] Custom compute attached and PySpark imports executed
-- [ ] Validate Spark DataFrame reads and transformations
-- [x] Entra ID application registration and client secret created
-- [x] Storage IAM page opened for role configuration
-- [x] Databricks project folder created
-- [x] ADLS Bronze container connectivity verified by a successful listing call
-- [ ] Independently confirm the exact storage role assignment and scope
-- [x] Silver-layer Python notebook created
-- [x] Silver Calendar Parquet output confirmed by successful SQL query
-- [ ] Complete Silver-layer cleaning and transformation for all datasets
-- [x] Azure Synapse workspace deployed successfully in Central India
-- [x] Synapse Studio access and built-in serverless SQL query of Silver Calendar verified
-- [ ] Verify all remaining Silver datasets and create their reusable SQL objects
-- [x] First logical Gold-layer view (gold.calendar) created and queried successfully
-- [x] Gold Calendar storage output demonstrated
-- [ ] Verify Silver-to-Gold Calendar row-count parity and external table query
-- [ ] Complete Gold-layer analytical modeling and validate remaining views
-
 ## Repository structure
 
 ```text
