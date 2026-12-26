@@ -134,7 +134,13 @@ The subsequent Azure portal overview confirms that the workspace is **Active** a
 
 ![Active Azure Databricks workspace in East US, with Premium tier and no public IP enabled](docs/images/databricks-workspace-active.webp)
 
-The next steps are to launch the workspace, configure authorized access to ADLS Gen2, read the Bronze CSV datasets with PySpark, and build validated Silver-layer transformations. Workspace access, compute, and storage connectivity are not yet independently verified.
+### Workspace access
+
+The Databricks workspace was successfully launched, and the welcome page is accessible. The interface provides access to Workspace, Catalog, Compute, Jobs & Pipelines, and SQL tools for the upcoming data processing phase.
+
+![Azure Databricks workspace welcome page after successful launch](docs/images/databricks-workspace-launch.webp)
+
+The next steps are to configure compute and authorized access to ADLS Gen2, read the Bronze CSV datasets with PySpark, and build validated Silver-layer transformations. Compute execution and storage connectivity have not yet been demonstrated.
 
 ## Troubleshooting
 
@@ -154,7 +160,8 @@ The next steps are to launch the workspace, configure authorized access to ADLS 
 - [ ] Independently validate all ten destination files and row counts
 - [x] Azure Databricks workspace provisioning initiated
 - [x] Azure Databricks workspace active
-- [ ] Verify Databricks workspace access and ADLS connectivity
+- [x] Databricks workspace successfully launched
+- [ ] Configure compute and verify ADLS connectivity
 - [ ] Silver-layer cleaning and transformation (planned)
 - [ ] Gold-layer analytical modeling (planned)
 
