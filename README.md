@@ -232,7 +232,7 @@ df_calendar.printSchema()
 df_calendar.count()
 ```
 
-This is an example read and validation step; its output has not yet been provided.
+This is an example read and validation step; its output has not yet been provided. A subsequent Synapse query confirms that Calendar data exists in the Silver layer as Parquet, but the individual Spark execution results and all-dataset row counts have not yet been documented.
 
 ## Phase 4 — Azure Synapse Analytics workspace
 
@@ -253,9 +253,17 @@ Azure Synapse Analytics has been deployed as the planned SQL analytics and servi
 
 The initial workspace deployment in East US 2 failed with `SqlServerRegionDoesNotAllowProvisioning`, indicating that the subscription could not provision the SQL server dependency in that region. The existing default storage resources were created successfully during the initial attempt. Retrying the Synapse workspace deployment in Central India resolved the blocking provisioning error, and the new workspace reports **Succeeded**.
 
+### Successful serverless SQL query over Silver-layer Parquet
+
+Synapse Studio has been launched and the built-in serverless SQL endpoint successfully queried a Calendar Parquet part file directly from the ADLS Gen2 Silver container using `OPENROWSET` with `FORMAT = 'PARQUET'`. The results display transformed Calendar columns `Date`, `month`, and `year`, with visible sample dates from 1–5 January 2015. The query completed successfully in **9 seconds**, as reported by Synapse Studio.
+
+![Successful serverless SQL query returning Silver Calendar Parquet data](docs/images/synapse-serverless-calendar-query.webp)
+
+This confirms that the Silver Calendar Parquet file is accessible to the session and can be queried without first loading it into a dedicated SQL table.
+
 ### Next steps
 
-Launch Synapse Studio, configure authorized access to the AdventureWorks lake storage, verify the connection, and create and test SQL objects over curated Parquet datasets. The Synapse workspace is provisioned; linked storage access, SQL execution, and Gold-layer modeling have not yet been demonstrated. No dedicated SQL pool or Apache Spark pool creation is confirmed by this screenshot.
+Validate the remaining Silver datasets, compare source and destination row counts, and create and test reusable SQL views or external tables as appropriate. Gold-layer modeling and the exact access configuration have not yet been demonstrated; the successful Calendar query does not establish that all ten datasets have been validated.
 
 ## Troubleshooting
 
@@ -288,9 +296,11 @@ Launch Synapse Studio, configure authorized access to the AdventureWorks lake st
 - [x] ADLS Bronze container connectivity verified by a successful listing call
 - [ ] Independently confirm the exact storage role assignment and scope
 - [x] Silver-layer Python notebook created
-- [ ] Silver-layer cleaning and transformation (planned)
+- [x] Silver Calendar Parquet output confirmed by successful SQL query
+- [ ] Complete Silver-layer cleaning and transformation for all datasets
 - [x] Azure Synapse workspace deployed successfully in Central India
-- [ ] Verify Synapse Studio access, storage connectivity and SQL execution
+- [x] Synapse Studio access and built-in serverless SQL query of Silver Calendar verified
+- [ ] Verify all remaining Silver datasets and create reusable SQL objects
 - [ ] Gold-layer analytical modeling (planned)
 
 ## Repository structure
