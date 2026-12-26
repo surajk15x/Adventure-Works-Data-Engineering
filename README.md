@@ -160,7 +160,7 @@ A single-node interactive compute configuration has been selected for PySpark de
 
 ![Databricks Create compute form with single-node PySpark runtime and Photon enabled](docs/images/databricks-compute-configuration.webp)
 
-The screenshot shows the initial configuration before the Create action. The later notebook screenshot shows the custom compute available in the resource list; successful Spark execution and ADLS connectivity still need to be verified.
+The initial configuration is shown before creation. The latest notebook screenshot confirms attachment to the custom compute, successful PySpark imports, and a successful ADLS listing call.
 
 ## Phase 3 — Secure Databricks-to-ADLS setup
 
@@ -190,7 +190,7 @@ Open the storage account's **Access Control (IAM) → Add role assignment** to p
 
 For a Unity Catalog deployment, the recommended alternative is an Azure Databricks access connector with a managed identity, a storage credential, and an external location. This avoids managing application secrets where possible. See [Microsoft documentation on ADLS Gen2 external locations](https://learn.microsoft.com/azure/databricks/connect/unity-catalog/cloud-storage/external-locations-adls).
 
-The IAM screenshot shows the access-control page, not a completed role assignment. The actual storage data role, successful OAuth connection, and permissions remain to be verified.
+The IAM screenshot shows the access-control page, not a completed role assignment. The subsequent notebook successfully lists the Bronze container, demonstrating working storage access; the exact assigned role and scope are not shown.
 
 ### 4. Organize Databricks notebooks
 
@@ -200,9 +200,38 @@ A project folder named `myWorkspace` has been created to organize data engineeri
 
 ### 5. Silver-layer notebook and compute selection
 
-A Python notebook named `silver_layer` has been created for the next transformation phase. The compute selector displays the custom 18 LTS compute in Recent resources with a green status indicator, alongside the Serverless option. Serverless is selected in the notebook at the time of capture; attachment to the custom compute and successful code execution are still to be verified.
+A Python notebook named `silver_layer` has been created for the next transformation phase. The compute selector displays the custom 18 LTS compute in Recent resources with a green status indicator, alongside the Serverless option. Serverless was selected at the time of this earlier capture; the subsequent connectivity test screenshot shows the notebook attached to the custom compute.
 
 ![Silver layer Python notebook and Databricks compute selector](docs/images/databricks-silver-notebook.webp)
+
+### 6. Successful Databricks-to-ADLS connectivity test
+
+The `silver_layer` notebook is now attached to the custom compute. Its PySpark module imports, storage authentication configuration cell, and `dbutils.fs.ls()` call all show successful execution.
+
+```python
+bronze_path = "abfss://bronze@advsurajstorageaccount.dfs.core.windows.net/"
+display(dbutils.fs.ls(bronze_path))
+```
+
+![Silver-layer notebook with successful PySpark imports and ADLS Bronze container connectivity test](docs/images/databricks-adls-connectivity.webp)
+
+This demonstrates successful access to the Bronze container from Databricks. The authentication configuration is collapsed in the screenshot; no client secret is shown. The exact role assignment, contents of the listing, and independent validation of ten individual destination files and row counts are not established by this screenshot.
+
+The next step is to read the files from Bronze into Spark DataFrames and validate each dataset before performing Silver-layer transformations. For example, the Calendar dataset can be read using:
+
+```python
+df_calendar = (
+    spark.read.format("csv")
+    .option("header", True)
+    .option("inferSchema", True)
+    .load(bronze_path + "Calendar/calendar.csv")
+)
+
+df_calendar.printSchema()
+df_calendar.count()
+```
+
+This is an example read and validation step; its output has not yet been provided.
 
 ## Troubleshooting
 
@@ -210,6 +239,7 @@ A Python notebook named `silver_layer` has been created for the next transformat
 | --- | --- |
 | HTTP 404 / `HttpRequestFailedWithClientError` | Confirm the repository is public, filenames match exactly, and the relative URL joins correctly with the HTTP base URL. |
 | ADLS `PathNotFound` during schema import | If the sink directory does not yet exist, skip schema import and let the copy activity create the output path. |
+| OAuth HTTP 400 / `AADSTS90013` | Check the Entra application ID, tenant ID, secret value and OAuth endpoint configuration. |
 | CSV decoding or parsing error | Check the source file encoding, delimiter, quoting and header settings. |
 | Missing Bronze file | Inspect the relevant Copy Data activity output and confirm the resolved sink directory and filename. |
 
@@ -225,11 +255,13 @@ A Python notebook named `silver_layer` has been created for the next transformat
 - [x] Databricks workspace successfully launched
 - [x] Databricks compute settings selected
 - [x] Custom 18 LTS compute created and listed
-- [ ] Confirm compute attachment and execute a Spark test
+- [x] Custom compute attached and PySpark imports executed
+- [ ] Validate Spark DataFrame reads and transformations
 - [x] Entra ID application registration and client secret created
 - [x] Storage IAM page opened for role configuration
 - [x] Databricks project folder created
-- [ ] Confirm the storage role assignment and verify ADLS connectivity
+- [x] ADLS Bronze container connectivity verified by a successful listing call
+- [ ] Independently confirm the exact storage role assignment and scope
 - [x] Silver-layer Python notebook created
 - [ ] Silver-layer cleaning and transformation (planned)
 - [ ] Gold-layer analytical modeling (planned)
