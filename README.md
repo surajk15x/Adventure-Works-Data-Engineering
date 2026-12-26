@@ -140,7 +140,27 @@ The Databricks workspace was successfully launched, and the welcome page is acce
 
 ![Azure Databricks workspace welcome page after successful launch](docs/images/databricks-workspace-launch.webp)
 
-The next steps are to configure compute and authorized access to ADLS Gen2, read the Bronze CSV datasets with PySpark, and build validated Silver-layer transformations. Compute execution and storage connectivity have not yet been demonstrated.
+### Compute configuration
+
+A single-node interactive compute configuration has been selected for PySpark development and the planned Bronze-to-Silver transformations. The settings below are taken from the Create compute screen.
+
+| Setting | Selected value |
+| --- | --- |
+| Policy | Unrestricted |
+| Databricks Runtime | 18 LTS |
+| Apache Spark | 4.1.0 |
+| Scala | 2.13 |
+| Node type | Standard_D4a_v4 |
+| Capacity | 16 GB memory, 4 cores |
+| Compute mode | Single node |
+| Photon acceleration | Enabled |
+| Data access | Unity Catalog |
+| Auto-termination | 120 minutes of inactivity |
+| Displayed usage estimate | 1.5 DBU/hour (not a total currency cost) |
+
+![Databricks Create compute form with single-node PySpark runtime and Photon enabled](docs/images/databricks-compute-configuration.webp)
+
+The screenshot shows the configuration form before the Create action; compute creation and a successful Spark execution are not yet confirmed. Next, provision the compute, verify its running state, configure authorized ADLS Gen2 access, and validate the Bronze CSV reads before building the Silver layer.
 
 ## Troubleshooting
 
@@ -161,7 +181,9 @@ The next steps are to configure compute and authorized access to ADLS Gen2, read
 - [x] Azure Databricks workspace provisioning initiated
 - [x] Azure Databricks workspace active
 - [x] Databricks workspace successfully launched
-- [ ] Configure compute and verify ADLS connectivity
+- [x] Databricks compute settings selected
+- [ ] Create and verify running compute
+- [ ] Verify ADLS connectivity
 - [ ] Silver-layer cleaning and transformation (planned)
 - [ ] Gold-layer analytical modeling (planned)
 
