@@ -12,7 +12,7 @@ The first phase builds the **Bronze layer** of a data lake. Rather than creating
 | Orchestration | Azure Data Factory |
 | Configuration | JSON metadata |
 | Storage | Azure Data Lake Storage Gen2 |
-| Processing (in setup) | Azure Databricks / PySpark |
+| Processing | Azure Databricks / PySpark |
 | Landing layer | Bronze |
 | Format | CSV / DelimitedText |
 
@@ -109,7 +109,7 @@ The storage screenshot shows nine directories at the time of capture; the expect
 
 ## Phase 2 — Azure Databricks workspace setup
 
-Azure Databricks is being provisioned as the planned compute platform for PySpark-based transformations of the Bronze-layer data.
+Azure Databricks has been provisioned as the planned compute platform for PySpark-based transformations of the Bronze-layer data.
 
 ### Workspace deployment
 
@@ -119,12 +119,22 @@ Azure Databricks is being provisioned as the planned compute platform for PySpar
 | Workspace | `abd-advproject` |
 | Resource group | `RGazure` |
 | Deployment date | 26 December 2026 |
-| Resource status | Created (as shown in deployment details) |
-| Overall deployment status | In progress at time of capture |
+| Initial deployment | In progress in the first screenshot |
+| Workspace status | Active (confirmed by the subsequent Azure portal screenshot) |
+| Region | East US |
+| Workspace type | Hybrid |
+| Pricing tier | Premium |
+| No public IP | Enabled |
 
 ![Azure Databricks workspace deployment in progress in the Azure portal](docs/images/azure-databricks-deployment.webp)
 
-Once deployment completes, the next steps are to open the workspace, configure authorized access to ADLS Gen2, read the Bronze CSV datasets with PySpark, and build validated Silver-layer transformations. These steps are planned, not yet demonstrated by this screenshot.
+### Workspace activation
+
+The subsequent Azure portal overview confirms that the workspace is **Active** and the **Launch Workspace** button is available. The screenshot below documents the deployed workspace configuration. Account identifiers and the workspace URL are redacted for privacy.
+
+![Active Azure Databricks workspace in East US, with Premium tier and no public IP enabled](docs/images/databricks-workspace-active.webp)
+
+The next steps are to launch the workspace, configure authorized access to ADLS Gen2, read the Bronze CSV datasets with PySpark, and build validated Silver-layer transformations. Workspace access, compute, and storage connectivity are not yet independently verified.
 
 ## Troubleshooting
 
@@ -143,7 +153,8 @@ Once deployment completes, the next steps are to open the workspace, configure a
 - [x] Bronze-layer storage landing demonstrated
 - [ ] Independently validate all ten destination files and row counts
 - [x] Azure Databricks workspace provisioning initiated
-- [ ] Verify Databricks deployment completion and ADLS connectivity
+- [x] Azure Databricks workspace active
+- [ ] Verify Databricks workspace access and ADLS connectivity
 - [ ] Silver-layer cleaning and transformation (planned)
 - [ ] Gold-layer analytical modeling (planned)
 
